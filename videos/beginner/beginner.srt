@@ -1,0 +1,259 @@
+1
+00:00:00,500 --> 00:00:06,680
+Every time you open an app and your messages are still there, a database did that.
+
+2
+00:00:07,080 --> 00:00:10,556
+I wanted to know how one works, so I
+
+3
+00:00:10,556 --> 00:00:13,646
+built one, from a research paper called CedrusDB.
+
+4
+00:00:14,046 --> 00:00:19,454
+In the next five minutes, I’ll show you how it works. No background needed.
+
+5
+00:00:20,767 --> 00:00:22,698
+My database does three things.
+
+6
+00:00:23,098 --> 00:00:27,733
+You can put something in: the name Alice, and her phone number.
+
+7
+00:00:28,133 --> 00:00:33,541
+You can get it back: give it Alice, and it gives you the number.
+
+8
+00:00:33,941 --> 00:00:35,872
+And you can delete it.
+
+9
+00:00:36,272 --> 00:00:41,293
+The name is called the key. What we keep with it is the
+
+10
+00:00:41,293 --> 00:00:45,928
+value. The hard part is doing it fast, and never losing anything.
+
+11
+00:00:47,200 --> 00:00:50,290
+Your computer has two places to keep data.
+
+12
+00:00:50,690 --> 00:00:54,939
+Memory is like your desk. Everything is within reach, so it’s
+
+13
+00:00:54,939 --> 00:00:59,188
+fast. But when the power goes, the desk is wiped clean.
+
+14
+00:00:59,588 --> 00:01:03,450
+The disk is like a filing cabinet in the next
+
+15
+00:01:03,450 --> 00:01:07,313
+room. It’s safe for years, but every trip is slow.
+
+16
+00:01:07,713 --> 00:01:13,893
+A good database wants both: the speed of the desk, and the safety of the cabinet.
+
+17
+00:01:15,200 --> 00:01:19,449
+First problem: finding things. Imagine ten million names in one long
+
+18
+00:01:19,449 --> 00:01:23,698
+list. To find Alice, you may have to check every one.
+
+19
+00:01:24,098 --> 00:01:27,960
+So we turn each name into numbers, with a hash
+
+20
+00:01:27,960 --> 00:01:31,823
+function. It’s a bit of maths whose results look random.
+
+21
+00:01:32,223 --> 00:01:36,085
+Alice always becomes 137, 48, 223, and so on. Bob
+
+22
+00:01:36,085 --> 00:01:39,948
+becomes 88, 28, 182. Same name, same numbers, every time.
+
+23
+00:01:41,267 --> 00:01:44,357
+Now picture a room with 256 numbered doors.
+
+24
+00:01:44,757 --> 00:01:48,233
+Alice’s first number is 137. So we walk to
+
+25
+00:01:48,233 --> 00:01:52,096
+door 137 and leave her data there. To find it
+
+26
+00:01:52,096 --> 00:01:55,572
+later, we go straight to that door. No searching.
+
+27
+00:01:55,972 --> 00:01:59,062
+But Bob and Mia both get door 88.
+
+28
+00:01:59,462 --> 00:02:04,483
+That’s why we have more numbers. Behind door 88, we build another room.
+
+29
+00:02:04,483 --> 00:02:09,505
+Bob’s second number is 28, and Mia’s is 56. So now they’re apart.
+
+30
+00:02:09,905 --> 00:02:16,085
+And every room multiplies the doors by 256. Three rooms deep, that’s more than sixteen million.
+
+31
+00:02:17,367 --> 00:02:21,615
+There’s one catch: rooms take space. Build one every time two
+
+32
+00:02:21,615 --> 00:02:25,478
+names share a door, and most will be nearly empty.
+
+33
+00:02:25,878 --> 00:02:29,741
+So the paper has a lovely trick: be lazy. Let
+
+34
+00:02:29,741 --> 00:02:33,603
+a few names share a door, as a short list.
+
+35
+00:02:34,003 --> 00:02:40,183
+Only when that list gets too long do we build the room, and spread them out.
+
+36
+00:02:40,583 --> 00:02:45,605
+In the paper’s test, with a hundred million items, letting lists grow from
+
+37
+00:02:45,605 --> 00:02:50,626
+four names to sixteen shrank the rooms from 23 gigabytes to 144 megabytes.
+
+38
+00:02:51,933 --> 00:02:55,796
+Next problem. The power goes out, halfway through a change.
+
+39
+00:02:56,196 --> 00:03:01,217
+The file is now half old and half new. That’s a broken database.
+
+40
+00:03:01,617 --> 00:03:05,094
+The fix is to keep a diary. Before we
+
+41
+00:03:05,094 --> 00:03:08,956
+touch the main file, we write down what we’re about
+
+42
+00:03:08,956 --> 00:03:12,432
+to do, and make sure it’s safely on disk.
+
+43
+00:03:12,832 --> 00:03:17,854
+If the power fails, we open the diary and do those steps again.
+
+44
+00:03:17,854 --> 00:03:22,489
+Doing one twice is fine: each just says, set this to that.
+
+45
+00:03:22,889 --> 00:03:27,138
+And if the last line is half written? Each entry has
+
+46
+00:03:27,138 --> 00:03:31,386
+a seal, called a checksum. If the seal is broken, we
+
+47
+00:03:31,386 --> 00:03:35,635
+ignore it. So every change happens completely, or not at all.
+
+48
+00:03:36,933 --> 00:03:41,568
+Writing in the diary is quick, because we only add to the
+
+49
+00:03:41,568 --> 00:03:45,817
+end. Updating the main file is slower, because we jump around.
+
+50
+00:03:46,217 --> 00:03:51,239
+So a helper in the background does that. You keep going. The helper
+
+51
+00:03:51,239 --> 00:03:56,260
+copies finished changes into the main file, then throws the old diary away.
+
+52
+00:03:57,567 --> 00:04:01,815
+Last problem: lots of people at once. One key for the
+
+53
+00:04:01,815 --> 00:04:05,678
+whole building is safe, but everyone waits in a queue.
+
+54
+00:04:06,078 --> 00:04:11,099
+Instead, each room gets its own lock. People who are only reading can
+
+55
+00:04:11,099 --> 00:04:16,121
+be in a room together. Only someone making a change needs it alone.
+
+56
+00:04:16,521 --> 00:04:20,769
+So people in different rooms rarely get in each other’s way.
+
+57
+00:04:21,169 --> 00:04:25,805
+In a rough test on my laptop, one reader does about two
+
+58
+00:04:25,805 --> 00:04:30,053
+million lookups a second. Eight readers together do about sixteen million.
+
+59
+00:04:31,333 --> 00:04:35,582
+So that’s a whole database. Turn a name into numbers. Follow
+
+60
+00:04:35,582 --> 00:04:39,445
+the numbers through the doors. Be lazy about building rooms.
+
+61
+00:04:39,845 --> 00:04:43,321
+Write it in the diary first. Let a helper
+
+62
+00:04:43,321 --> 00:04:46,797
+tidy up. And give every room its own lock.
+
+63
+00:04:47,197 --> 00:04:52,219
+It’s about two thousand lines of code, and none of it is magic.
+
+64
+00:04:52,619 --> 00:04:56,095
+For the file layout, the crash cases and the
+
+65
+00:04:56,095 --> 00:04:59,185
+locks, watch the longer video. Thanks for watching.
